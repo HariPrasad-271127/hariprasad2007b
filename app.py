@@ -75,7 +75,10 @@ def create_app(db_path: str | None = None, enable_sim: bool | None = None) -> Fl
     # ------------------------------------------------------------------
     @app.route("/")
     def index():
-        return send_from_directory(app.static_folder, "index.html")
+        static_index = os.path.join(app.static_folder, "index.html")
+        if os.path.exists(static_index):
+            return send_from_directory(app.static_folder, "index.html")
+        return send_from_directory(os.path.dirname(os.path.abspath(__file__)), "index.html")
 
     # ------------------------------------------------------------------
     # 1. Device Ingest
