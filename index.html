@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RenewGrid Monitor — ElectroNova</title>
+
+<!-- External Libraries (Chart.js & QRCode.js from cdnjs) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+/* ================================================================
+   1. DESIGN TOKENS & THEMES (Dark & Light)
+   ================================================================ */
+:root {
+  --bg-primary:    #07162F;
+  --bg-secondary:  #0D2347;
+  --bg-card:       #112858;
+  --bg-card-hover: #163570;
+  --teal:          #22D3E5;
+  --teal-text:     #22D3E5;
+  --orange:        #F7902E;
+  --text-primary:  #FFFFFF;
+  --muted:         #94B0D8;
+  --border:        #1E3A6E;
+  --good:          #22C55E;
+  --warn:          #EAB308;
+  --danger:        #EF4444;
+  --radius:        12px;
+  --radius-sm:     8px;
+  --shadow:        0 4px 20px rgba(0,0,0,0.4);
+  --transition:    0.25s ease;
+}
+
+[data-theme="light"] {
+  --bg-primary:    #F4F9FC;
+  --bg-secondary:  #E5F1F8;
+  --bg-card:       #FFFFFF;
+  --bg-card-hover: #F0F7FB;
+  --teal:          #22D3E5;
+  --teal-text:     #0E7490;
+  --orange:        #F7902E;
+  --text-primary:  #07162F;
+  --muted:         #475569;
+  --border:        #CBDCEB;
+  --good:          #16A34A;
+  --warn:          #CA8A04;
+  --danger:        #DC2626;
+  --shadow:        0 4px 16px rgba(7,22,47,0.08);
+}
+
+/* ================================================================
+   2. RESET, ACCESSIBILITY & BASE
+   ================================================================ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  background:var(--bg-primary);
+  color:var(--text-primary);
+  min-height:100vh;
+  overflow-x:hidden;
+  transition:background var(--transition),color var(--transition);
+}
+a{color:var(--teal-text);text-decoration:none}
+button{cursor:pointer;font-family:inherit}
+input,select,textarea{font-family:inherit}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg-secondary)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* ================================================================
+   3. LAYOUT HELPERS
+   ================================================================ */
+.container{width:100%;max-width:1280px;margin:0 auto;padding:0 16px}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.flex{display:flex;align-items:center}
+.flex-between{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.flex-wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.gap-8{gap:8px}
+.gap-12{gap:12px}
+.gap-16{gap:16px}
+.mt-8{margin-top:8px}
+.mt-16{margin-top:16px}
+.mt-24{margin-top:24px}
+.mt-32{margin-top:32px}
+.mb-8{margin-bottom:8px}
+.mb-16{margin-bottom:16px}
+.text-muted{color:var(--muted)}
+.text-teal{color:var(--teal-text)}
+.text-orange{color:var(--orange)}
+.text-sm{font-size:0.85rem}
+.text-xs{font-size:0.75rem}
+.text-xl{font-size:1.35rem}
+.text-2xl{font-size:1.75rem}
+.font-bold{font-weight:700}
+.font-semibold{font-weight:600}
+.text-center{text-align:center}
+.w-full{width:100%}
+.hidden{display:none!important}
+
+/* ================================================================
+   4. CARDS, BADGES & BUTTONS
+   ================================================================ */
+.card{
+  background:var(--bg-card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:20px;
+  box-shadow:var(--shadow);
+  transition:background var(--transition),border-color var(--transition);
+}
+.card-header{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:8px;margin-bottom:14px;
+}
+.card-title{font-size:1rem;font-weight:700;color:var(--text-primary)}
+
+.badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 10px;border-radius:20px;
+  font-size:0.75rem;font-weight:600;letter-spacing:0.3px;
+}
+.badge-good  {background:rgba(34,197,94,.16); color:var(--good)}
+.badge-warn  {background:rgba(234,179,8,.18);  color:var(--warn)}
+.badge-danger{background:rgba(239,68,68,.16);  color:var(--danger)}
+.badge-teal  {background:rgba(34,211,229,.18); color:var(--teal-text)}
+.badge-orange{background:rgba(247,144,46,.18); color:var(--orange)}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.dot-good  {background:var(--good)}
+.dot-warn  {background:var(--warn)}
+.dot-danger{background:var(--danger)}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:9px 16px;border-radius:var(--radius-sm);
+  border:none;font-size:0.86rem;font-weight:600;
+  transition:all var(--transition);
+}
+.btn-primary{background:var(--teal);color:#07162F}
+.btn-primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn-secondary{background:transparent;color:var(--teal-text);border:1.5px solid var(--teal)}
+.btn-secondary:hover{background:var(--teal);color:#07162F}
+.btn-orange{background:var(--orange);color:#07162F}
+.btn-orange:hover{filter:brightness(1.08)}
+.btn-sm{padding:6px 12px;font-size:0.78rem}
+
+/* ================================================================
+   5. PROGRESS BARS, FORMS & TABLES
+   ================================================================ */
+.progress{background:var(--border);border-radius:20px;height:8px;overflow:hidden}
+.progress-fill{height:100%;border-radius:20px;transition:width 0.5s ease}
+
+.form-group{margin-bottom:14px}
+.form-label{display:block;margin-bottom:5px;font-size:0.83rem;color:var(--muted);font-weight:600}
+.form-input,.form-select{
+  width:100%;padding:9px 12px;
+  background:var(--bg-secondary);
+  border:1.5px solid var(--border);
+  border-radius:var(--radius-sm);
+  color:var(--text-primary);font-size:0.88rem;
+  transition:border var(--transition);
+}
+.form-input:focus,.form-select:focus{outline:none;border-color:var(--teal)}
+input[type="range"]{width:100%;accent-color:var(--teal);cursor:pointer}
+
+.table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;min-width:680px;border-collapse:collapse;font-size:0.86rem}
+thead th{
+  background:var(--bg-secondary);color:var(--muted);
+  font-weight:600;text-align:left;
+  padding:10px 12px;border-bottom:1px solid var(--border);
+  white-space:nowrap;
+}
+tbody td{
+  padding:10px 12px;border-bottom:1px solid var(--border);
+  vertical-align:middle;color:var(--text-primary);
+}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--bg-card-hover)}
+
+/* ================================================================
+   6. TOPBAR, API BAR & OFFLINE BANNER
+   ================================================================ */
+#topbar{
+  position:fixed;top:0;left:0;right:0;z-index:1000;
+  background:rgba(7,22,47,0.96);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:0 16px;
+  transition:background var(--transition);
+}
+[data-theme="light"] #topbar{background:rgba(244,249,252,0.96)}
+.topbar-inner{
+  max-width:1280px;margin:0 auto;
+  display:flex;align-items:center;justify-content:space-between;
+  height:60px;gap:10px;
+}
+.logo{
+  display:flex;align-items:center;gap:8px;
+  font-size:1.05rem;font-weight:700;color:var(--text-primary);
+  white-space:nowrap;
+}
+.logo-icon{
+  width:32px;height:32px;border-radius:8px;
+  background:linear-gradient(135deg,var(--teal),var(--orange));
+  color:#07162F;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1rem;font-weight:800;
+}
+.sim-tag{
+  font-size:0.68rem;font-weight:700;padding:2px 8px;
+  border-radius:12px;border:1px solid var(--orange);
+  color:var(--orange);background:rgba(247,144,46,0.12);
+  white-space:nowrap;
+}
+.sim-tag.live{
+  border-color:var(--good);color:var(--good);
+  background:rgba(34,197,94,0.12);
+}
+.nav-links{
+  display:flex;align-items:center;gap:2px;
+  list-style:none;overflow-x:auto;scrollbar-width:none;
+}
+.nav-links::-webkit-scrollbar{display:none}
+.nav-links li a{
+  display:block;padding:7px 11px;border-radius:var(--radius-sm);
+  font-size:0.83rem;font-weight:600;color:var(--muted);
+  white-space:nowrap;transition:all var(--transition);
+}
+.nav-links li a:hover{color:var(--text-primary);background:var(--bg-secondary)}
+.nav-links li a.active{color:var(--teal-text);background:rgba(34,211,229,.14)}
+.nav-actions{display:flex;align-items:center;gap:6px}
+.toggle-btn{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:6px 10px;border-radius:var(--radius-sm);
+  font-size:0.76rem;font-weight:600;
+  border:1.5px solid var(--border);
+  background:var(--bg-card);color:var(--text-primary);
+  transition:all var(--transition);white-space:nowrap;
+}
+.toggle-btn:hover{border-color:var(--teal);color:var(--teal-text)}
+.hamburger{
+  display:none;flex-direction:column;gap:4px;
+  background:none;border:1.5px solid var(--border);
+  border-radius:var(--radius-sm);padding:7px 8px;
+}
+.hamburger span{display:block;width:18px;height:2px;background:var(--text-primary);border-radius:2px}
+
+/* API Config Bar */
+#api-bar{
+  position:fixed;top:60px;left:0;right:0;z-index:998;
+  background:var(--bg-secondary);border-bottom:1px solid var(--border);
+  padding:8px 16px;display:none;
+}
+#api-bar.open{display:block}
+.api-bar-inner{
+  max-width:1280px;margin:0 auto;
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+}
+
+/* Offline Banner */
+#offline-banner{
+  position:fixed;top:60px;left:0;right:0;z-index:997;
+  background:var(--bg-secondary);
+  border-bottom:2px solid var(--orange);
+  padding:8px 16px;display:none;
+}
+.offline-inner{
+  max-width:1280px;margin:0 auto;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:10px;
+}
+.offline-text{font-size:0.82rem;color:var(--orange);display:flex;align-items:center;gap:8px;font-weight:600}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--orange);animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.sync-bar-wrap{width:160px;height:6px;background:var(--border);border-radius:10px;overflow:hidden;display:inline-block;vertical-align:middle}
+.sync-bar-fill{height:100%;width:0%;background:var(--good);transition:width 0.2s linear}
+
+/* ================================================================
+   7. MAIN & PAGES
+   ================================================================ */
+#main{padding-top:76px;min-height:100vh}
+.page{display:none;padding:24px 0 48px}
+.page.active{display:block}
+.page-title{font-size:1.5rem;font-weight:700;margin-bottom:4px;color:var(--text-primary)}
+.page-subtitle{color:var(--muted);font-size:0.88rem;margin-bottom:22px}
+
+/* ================================================================
+   8. HOME, HERO & ENERGY FLOW DIAGRAM
+   ================================================================ */
+.hero{
+  background:linear-gradient(135deg,var(--bg-secondary),var(--bg-card));
+  border:1px solid var(--border);
+  border-radius:16px;padding:34px 28px;margin-bottom:22px;
+  position:relative;overflow:hidden;
+}
+.hero-label{
+  display:inline-block;padding:4px 12px;border-radius:20px;
+  border:1px solid var(--teal);color:var(--teal-text);
+  font-size:0.75rem;font-weight:700;text-transform:uppercase;margin-bottom:12px;
+}
+.hero h1{font-size:clamp(1.5rem,4vw,2.35rem);font-weight:800;line-height:1.2;margin-bottom:12px}
+.hero h1 span{color:var(--teal-text)}
+.hero p{color:var(--muted);max-width:680px;font-size:0.95rem;line-height:1.65;margin-bottom:18px}
+.hero-stats{display:flex;flex-wrap:wrap;gap:24px}
+.hero-stat-val{font-size:1.3rem;font-weight:700;color:var(--teal-text);display:block}
+.hero-stat-label{font-size:0.76rem;color:var(--muted)}
+
+.summary-cards{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:16px;margin-bottom:22px;
+}
+.summary-card{
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);
+  border-top:3px solid var(--accent-color,var(--teal));
+}
+.summary-card-label{font-size:0.8rem;color:var(--muted);margin-bottom:4px}
+.summary-card-value{font-size:1.65rem;font-weight:700;color:var(--text-primary)}
+.summary-card-sub{font-size:0.74rem;color:var(--muted);margin-top:4px}
+
+.co2-banner{
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:14px 20px;
+  display:flex;flex-wrap:wrap;gap:20px;align-items:center;margin-bottom:22px;
+}
+.co2-val{font-size:1.2rem;font-weight:700;color:var(--teal-text)}
+.co2-label{font-size:0.78rem;color:var(--muted)}
+
+/* Animated Energy Flow SVG */
+.flow-diagram-wrap{width:100%;overflow-x:auto}
+.flow-svg{width:100%;min-width:560px;height:230px;display:block}
+.flow-line{
+  fill:none;stroke-linecap:round;
+  stroke-dasharray:10 8;
+  animation:flowDash 1.2s linear infinite;
+  transition:stroke-width 0.4s ease;
+}
+@keyframes flowDash{to{stroke-dashoffset:-36}}
+.flow-node-rect{fill:var(--bg-secondary);stroke:var(--border);stroke-width:1.5;rx:10}
+.flow-node-text{fill:var(--text-primary);font-size:12px;font-weight:700;text-anchor:middle}
+.flow-node-sub{fill:var(--muted);font-size:10px;text-anchor:middle}
+
+/* ================================================================
+   9. STATIONS, MAP & ALERTS
+   ================================================================ */
+.stations-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:22px}
+.station-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.sensor-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:0.84rem}
+.sensor-row:last-of-type{border-bottom:none}
+.power-output{margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.power-val{font-size:1.15rem;font-weight:700;color:var(--teal-text)}
+
+.map-visual{
+  background:var(--bg-secondary);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:16px;position:relative;min-height:190px;
+}
+.map-station-pin{position:absolute;display:flex;flex-direction:column;align-items:center;gap:3px;transform:translate(-50%,-50%)}
+.pin-dot{width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 4px rgba(34,211,229,.22)}
+.pin-label{font-size:0.72rem;font-weight:700;color:var(--text-primary);background:var(--bg-card);padding:2px 6px;border-radius:6px;border:1px solid var(--border);white-space:nowrap}
+
+.alert-item{
+  background:var(--bg-card);border:1px solid var(--border);
+  border-left:4px solid var(--teal);border-radius:var(--radius);
+  padding:14px 16px;margin-bottom:10px;
+  display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+}
+.alert-item.critical{border-left-color:var(--danger)}
+.alert-item.warning{border-left-color:var(--warn)}
+.alert-item.resolved{border-left-color:var(--good);opacity:0.78}
+
+/* ================================================================
+   10. SUITABILITY & TOOLTIPS
+   ================================================================ */
+.suit-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:22px}
+.suit-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;text-align:center;box-shadow:var(--shadow);position:relative}
+.suit-score-ring{
+  width:76px;height:76px;border-radius:50%;margin:0 auto 10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.4rem;font-weight:800;border:4px solid;
+}
+.suit-score-ring.good{border-color:var(--good);color:var(--good)}
+.suit-score-ring.limited{border-color:var(--warn);color:var(--warn)}
+.suit-score-ring.unsuitable{border-color:var(--danger);color:var(--danger)}
+.tooltip-btn{
+  background:var(--bg-secondary);border:1px solid var(--border);
+  color:var(--muted);border-radius:50%;width:22px;height:22px;
+  font-size:0.72rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;
+  position:relative;
+}
+.tooltip-btn:hover .tooltip-box,.tooltip-btn:focus .tooltip-box{display:block}
+.tooltip-box{
+  display:none;position:absolute;bottom:130%;left:50%;transform:translateX(-50%);
+  width:220px;background:var(--bg-primary);color:var(--text-primary);
+  border:1px solid var(--teal);border-radius:8px;padding:8px 10px;
+  font-size:0.72rem;font-weight:500;text-align:left;z-index:50;box-shadow:var(--shadow);
+}
+
+/* ================================================================
+   11. MARKETPLACE, ABOUT & CHARTS
+   ================================================================ */
+.marketplace-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-bottom:24px}
+.market-price{font-size:1.35rem;font-weight:700;color:var(--orange);margin:8px 0}
+.flow-steps{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.flow-step{flex:1;min-width:140px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;text-align:center}
+.team-grid{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px}
+.team-card{background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius);padding:18px;text-align:center;flex:1;min-width:140px;max-width:190px}
+.team-avatar{width:68px;height:68px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight:700;border:3px solid var(--teal)}
+
+.chart-wrap{position:relative;width:100%;background:var(--bg-secondary);border-radius:var(--radius-sm);padding:14px;border:1px solid var(--border)}
+canvas{max-height:250px}
+
+footer{background:var(--bg-secondary);border-top:1px solid var(--border);padding:24px 16px;margin-top:32px}
+.footer-inner{max-width:1280px;margin:0 auto;display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between}
+.footer-col h4{font-size:0.9rem;font-weight:700;margin-bottom:8px}
+.footer-col p,.footer-col a{font-size:0.8rem;color:var(--muted);display:block;margin-bottom:4px}
+
+/* ================================================================
+   12. RESPONSIVE (360px Mobile & Tablet)
+   ================================================================ */
+@media(max-width:920px){
+  .nav-links{
+    display:none;position:fixed;top:60px;left:0;right:0;
+    flex-direction:column;align-items:stretch;
+    background:var(--bg-secondary);border-bottom:1px solid var(--border);
+    padding:10px 16px;z-index:999;
+  }
+  .nav-links.open{display:flex}
+  .hamburger{display:flex}
+  .grid-2,.grid-3,.grid-4{grid-template-columns:1fr}
+}
+@media(max-width:480px){
+  .logo span{font-size:0.92rem}
+  .sim-tag{display:none}
+  .hero{padding:22px 16px}
+  .toggle-btn{padding:5px 8px;font-size:0.72rem}
+}
+
+/* ================================================================
+   13. PRINT DAILY REPORT LAYOUT
+   ================================================================ */
+@media print{
+  #topbar,#api-bar,#offline-banner,.no-print,footer{display:none!important}
+  body{background:#fff!important;color:#000!important}
+  #main{padding-top:0!important}
+  .page{display:block!important;padding:12px 0!important;page-break-inside:avoid}
+  .card{box-shadow:none!important;border:1px solid #ccc!important;background:#fff!important;color:#000!important}
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+  TOP NAVIGATION BAR
+  ============================================================ -->
+<nav id="topbar" role="navigation" aria-label="Main navigation">
+  <div class="topbar-inner">
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <span>RenewGrid</span>
+      <span class="sim-tag" id="modeTag" title="Data source mode">Simulated data</span>
+    </div>
+
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#overview"    data-page="overview"    class="active">🏠 Overview</a></li>
+      <li><a href="#stations"    data-page="stations">🏭 Stations</a></li>
+      <li><a href="#alerts"      data-page="alerts">🔔 Alerts</a></li>
+      <li><a href="#suitability" data-page="suitability">🌤 Suitability</a></li>
+      <li><a href="#battery"     data-page="battery">🔋 Battery</a></li>
+      <li><a href="#marketplace" data-page="marketplace">🛒 Marketplace</a></li>
+      <li><a href="#about"       data-page="about">ℹ️ About</a></li>
+    </ul>
+
+    <div class="nav-actions">
+      <button class="toggle-btn" id="apiModeBtn" onclick="toggleApiBar()" aria-label="Switch Demo or Live API mode">🔌 Demo</button>
+      <button class="toggle-btn" id="offlineToggle" onclick="toggleOffline()" aria-label="Toggle offline mode">📶 Online</button>
+      <button class="toggle-btn" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle dark or light theme">🌙 Dark</button>
+      <button class="hamburger" id="hamburger" onclick="toggleMenu()" aria-label="Toggle navigation menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- Demo / Live API Configuration Bar -->
+<div id="api-bar" role="region" aria-label="API Data Source Configuration">
+  <div class="api-bar-inner">
+    <label for="apiUrlInput" class="text-sm font-semibold">Live JSON Endpoint URL:</label>
+    <input type="url" id="apiUrlInput" class="form-input" style="max-width:340px" placeholder="https://api.example.com/stations.json" />
+    <button class="btn btn-primary btn-sm" onclick="enableLiveMode()">Switch to Live</button>
+    <button class="btn btn-secondary btn-sm" onclick="enableDemoMode()">Use Demo</button>
+    <button class="btn btn-secondary btn-sm" onclick="toggleApiBar()">Close</button>
+    <span id="apiErrorMsg" class="text-xs font-semibold" style="color:var(--danger)"></span>
+  </div>
+</div>
+
+<!-- Offline Banner -->
+<div id="offline-banner" role="status" aria-live="polite">
+  <div class="offline-inner">
+    <div class="offline-text">
+      <span class="pulse"></span>
+      <span>Offline mode: data stored locally and synced when the connection returns</span>
+    </div>
+    <div class="flex gap-12">
+      <span class="text-sm font-semibold" id="offlineQueueCount">0 readings queued</span>
+      <span class="sync-bar-wrap hidden" id="syncBarWrap"><span class="sync-bar-fill" id="syncBarFill"></span></span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+  MAIN CONTENT
+  ============================================================ -->
+<main id="main">
+
+  <!-- ==================== PAGE: OVERVIEW ======================== -->
+  <section class="page active" id="page-overview">
+    <div class="container">
+      <div class="hero">
+        <div class="hero-label">🌍 Unified Renewable Energy Intelligence</div>
+        <h1>One Screen for Every <span>Renewable Source</span></h1>
+        <p>
+          Solar, wind, hydro, and biomass installations normally run on separate, disconnected
+          monitoring systems. <strong>RenewGrid Monitor</strong> brings all four sources and
+          second-life Li-ion battery storage onto one real-time screen with automated fault
+          detection, suitability forecasting, and circular battery grading.
+        </p>
+        <div class="flex-between">
+          <div class="hero-stats">
+            <div><span class="hero-stat-val">99.7%</span><span class="hero-stat-label">Grid Uptime</span></div>
+            <div><span class="hero-stat-val">4</span><span class="hero-stat-label">Renewable Sources</span></div>
+            <div><span class="hero-stat-val" id="hero-cells">12</span><span class="hero-stat-label">Second-Life Cells</span></div>
+          </div>
+          <div class="flex gap-8 no-print">
+            <button class="btn btn-secondary btn-sm" onclick="exportReadingsCSV()">⬇ Export Readings CSV</button>
+            <button class="btn btn-primary btn-sm" onclick="window.print()">🖨 Print Daily Report</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="co2-banner">
+        <div><div class="co2-val" id="co2Counter">0.0 kg</div><div class="co2-label">🌿 CO₂ Avoided Today</div></div>
+        <div><div class="co2-val" id="battSaved">12</div><div class="co2-label">🔋 Batteries Saved from Waste</div></div>
+        <div><div class="co2-val" id="kwhGen">0.00 kWh</div><div class="co2-label">⚡ Energy Generated Today</div></div>
+        <div style="margin-left:auto" class="badge badge-teal">🔴 LIVE · 2s interval</div>
+      </div>
+
+      <div class="summary-cards">
+        <div class="summary-card" style="--accent-color:var(--teal)">
+          <div class="summary-card-label">Total Generation</div>
+          <div class="summary-card-value" id="sc-totalGen">—</div>
+          <div class="summary-card-sub">Combined from all 4 sources</div>
+        </div>
+        <div class="summary-card" style="--accent-color:var(--orange)">
+          <div class="summary-card-label">Stored Energy</div>
+          <div class="summary-card-value" id="sc-stored">—</div>
+          <div class="summary-card-sub">Second-life battery bank</div>
+        </div>
+        <div class="summary-card" style="--accent-color:var(--good)">
+          <div class="summary-card-label">Total Energy Available</div>
+          <div class="summary-card-value" id="sc-available">—</div>
+          <div class="summary-card-sub">Generation + stored energy</div>
+        </div>
+        <div class="summary-card" style="--accent-color:var(--danger)">
+          <div class="summary-card-label">Active Alerts</div>
+          <div class="summary-card-value" id="sc-alerts">0</div>
+          <div class="summary-card-sub" id="sc-alerts-sub">All systems nominal</div>
+        </div>
+      </div>
+
+      <!-- Animated Energy Flow Diagram -->
+      <div class="card mb-16">
+        <div class="card-header">
+          <span class="card-title">⚡ Live Energy Flow — Sources → Battery Bank → Load</span>
+          <span class="text-xs text-muted">Arrow thickness scales with live kW</span>
+        </div>
+        <div class="flow-diagram-wrap">
+          <svg class="flow-svg" viewBox="0 0 760 230" role="img" aria-label="Animated energy flow diagram">
+            <!-- Connecting animated lines -->
+            <path id="flow-solar"   class="flow-line" stroke="#F7902E" stroke-width="3" d="M 150 32  C 240 32,  240 115, 310 115" />
+            <path id="flow-wind"    class="flow-line" stroke="#22D3E5" stroke-width="3" d="M 150 88  C 240 88,  240 115, 310 115" />
+            <path id="flow-hydro"   class="flow-line" stroke="#3B82F6" stroke-width="3" d="M 150 144 C 240 144, 240 115, 310 115" />
+            <path id="flow-biomass" class="flow-line" stroke="#22C55E" stroke-width="3" d="M 150 200 C 240 200, 240 115, 310 115" />
+            <path id="flow-load"    class="flow-line" stroke="#22D3E5" stroke-width="5" d="M 460 115 L 590 115" />
+
+            <!-- Source Nodes -->
+            <rect class="flow-node-rect" x="10" y="10"  width="140" height="44"/><text class="flow-node-text" x="80" y="30">☀️ Solar</text><text class="flow-node-sub" id="fn-solar" x="80" y="45">0 kW</text>
+            <rect class="flow-node-rect" x="10" y="66"  width="140" height="44"/><text class="flow-node-text" x="80" y="86">💨 Wind</text><text class="flow-node-sub" id="fn-wind" x="80" y="101">0 kW</text>
+            <rect class="flow-node-rect" x="10" y="122" width="140" height="44"/><text class="flow-node-text" x="80" y="142">💧 Hydro</text><text class="flow-node-sub" id="fn-hydro" x="80" y="157">0 kW</text>
+            <rect class="flow-node-rect" x="10" y="178" width="140" height="44"/><text class="flow-node-text" x="80" y="198">🌿 Biomass</text><text class="flow-node-sub" id="fn-biomass" x="80" y="213">0 kW</text>
+
+            <!-- Battery Bank Node -->
+            <rect class="flow-node-rect" x="310" y="80" width="150" height="70" style="stroke:var(--orange);stroke-width:2"/>
+            <text class="flow-node-text" x="385" y="108">🔋 Battery Bank</text>
+            <text class="flow-node-sub" id="fn-battery" x="385" y="126">42.5 kWh stored</text>
+            <text class="flow-node-sub" id="fn-bank-in" x="385" y="140">In: 0 kW</text>
+
+            <!-- Grid Load Node -->
+            <rect class="flow-node-rect" x="590" y="80" width="160" height="70" style="stroke:var(--teal);stroke-width:2"/>
+            <text class="flow-node-text" x="670" y="108">🏘 Grid Load</text>
+            <text class="flow-node-sub" id="fn-load" x="670" y="128">Demand: 145 kW</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📈 Total Generation Over Time (Last 30 readings)</span>
+          <span class="badge badge-teal">Live</span>
+        </div>
+        <div class="chart-wrap"><canvas id="homeGenChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE: STATIONS ======================== -->
+  <section class="page" id="page-stations">
+    <div class="container">
+      <div class="flex-between mb-16">
+        <div>
+          <div class="page-title">🏭 Stations Dashboard</div>
+          <div class="page-subtitle">Live sensor readings, regional status map, and daily performance ranking</div>
+        </div>
+        <button class="btn btn-secondary btn-sm no-print" onclick="exportReadingsCSV()">⬇ Export Readings CSV</button>
+      </div>
+
+      <div class="stations-grid" id="stationCards"></div>
+
+      <div class="card mb-16">
+        <div class="card-header">
+          <span class="card-title">📍 Station Locations</span>
+          <span class="text-sm text-muted">Tamil Nadu, India</span>
+        </div>
+        <div class="map-visual" id="mapVisual"></div>
+        <div class="flex-wrap mt-16 text-xs text-muted">
+          <span><span class="dot dot-good"></span> Normal (≥70%)</span>
+          <span><span class="dot dot-warn"></span> Warning (50–70%)</span>
+          <span><span class="dot dot-danger"></span> Fault (&lt;50%)</span>
+        </div>
+        <div id="stationList" class="mt-16"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">📊 Actual vs Expected Output</span></div>
+          <div class="chart-wrap"><canvas id="comparisonChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🏆 Daily Performance Ranking</span>
+            <span class="text-xs text-muted">vs yesterday</span>
+          </div>
+          <div id="perfRanking"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE: ALERTS ======================== -->
+  <section class="page" id="page-alerts">
+    <div class="container">
+      <div class="flex-between mb-16">
+        <div>
+          <div class="page-title">🔔 Alerts &amp; Fault Detection</div>
+          <div class="page-subtitle">Flags a fault after 3 consecutive readings below 70% expected; auto-resolves on recovery</div>
+        </div>
+        <div class="flex-wrap no-print">
+          <label for="faultStationSelect" class="hidden">Choose station</label>
+          <select class="form-select" id="faultStationSelect" style="width:auto;min-width:170px">
+            <option value="solar">☀️ Solar Farm Alpha</option>
+            <option value="wind">💨 Wind Park Bravo</option>
+            <option value="hydro">💧 Hydro Station Charlie</option>
+            <option value="biomass">🌿 Biomass Plant Delta</option>
+          </select>
+          <button class="btn btn-orange btn-sm" onclick="simulateFault()">⚡ Simulate a fault</button>
+          <button class="btn btn-secondary btn-sm" onclick="requestNotifPermission()" id="notifBtn">🔔 Enable Alerts</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportAlertsCSV()">⬇ Export CSV</button>
+          <button class="btn btn-secondary btn-sm" onclick="clearAlerts()">🗑 Clear</button>
+        </div>
+      </div>
+
+      <div class="flex-wrap mb-16">
+        <button class="btn btn-sm btn-secondary" onclick="filterAlerts('all')" id="f-all">All</button>
+        <button class="btn btn-sm btn-secondary" onclick="filterAlerts('critical')" id="f-critical">Critical</button>
+        <button class="btn btn-sm btn-secondary" onclick="filterAlerts('warning')" id="f-warning">Warning</button>
+        <button class="btn btn-sm btn-secondary" onclick="filterAlerts('resolved')" id="f-resolved">Resolved</button>
+        <span class="badge badge-danger" id="pill-critical">0 Critical</span>
+        <span class="badge badge-warn" id="pill-warning">0 Warning</span>
+        <span class="badge badge-good" id="pill-resolved">0 Resolved</span>
+      </div>
+
+      <div id="alertList"></div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE: SUITABILITY ======================== -->
+  <section class="page" id="page-suitability">
+    <div class="container">
+      <div class="page-title">🌤 Source Suitability &amp; What-If Simulator</div>
+      <div class="page-subtitle">Real-time suitability scores (0–100) and 6-hour supply vs demand forecast</div>
+
+      <!-- What-if Sliders -->
+      <div class="card mb-16 no-print">
+        <div class="card-header">
+          <span class="card-title">🎛 What-If Weather &amp; Resource Sliders</span>
+          <button class="btn btn-secondary btn-sm" onclick="resetWhatIf()">↺ Reset to Live</button>
+        </div>
+        <div class="grid-3">
+          <div>
+            <label for="sliderCloud" class="form-label">☁️ Cloud Cover: <strong id="valCloud">20%</strong></label>
+            <input type="range" id="sliderCloud" min="0" max="100" value="20" oninput="onWhatIfChange()" />
+          </div>
+          <div>
+            <label for="sliderWind" class="form-label">💨 Wind Speed: <strong id="valWind">8.5 m/s</strong></label>
+            <input type="range" id="sliderWind" min="0" max="20" step="0.5" value="8.5" oninput="onWhatIfChange()" />
+          </div>
+          <div>
+            <label for="sliderWater" class="form-label">💧 Water Level: <strong id="valWater">7.4 m</strong></label>
+            <input type="range" id="sliderWater" min="1" max="12" step="0.2" value="7.4" oninput="onWhatIfChange()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="suit-cards" id="suitCards"></div>
+
+      <div class="card mb-16">
+        <div class="card-header"><span class="card-title">⚡ Total Available Energy</span></div>
+        <div class="grid-3">
+          <div><div class="text-muted text-sm">Current Generation</div><div class="text-2xl font-bold text-teal" id="suit-gen">—</div></div>
+          <div><div class="text-muted text-sm">Battery Storage</div><div class="text-2xl font-bold text-orange" id="suit-batt">—</div></div>
+          <div><div class="text-muted text-sm">Total Available</div><div class="text-2xl font-bold" style="color:var(--good)" id="suit-total">—</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📉 Supply vs Demand — Next 6 Hours</span>
+          <span id="shortage-badge"></span>
+        </div>
+        <div class="chart-wrap"><canvas id="supplyDemandChart"></canvas></div>
+        <div id="shortage-warning" class="mt-16 hidden">
+          <div style="background:rgba(239,68,68,.12);border:1px solid var(--danger);border-radius:var(--radius-sm);padding:12px 16px;color:var(--danger);font-size:0.86rem">
+            ⚠️ <strong>Shortage Expected</strong> — Projected demand exceeds generation during peak hours. Dispatch battery bank or shed non-critical load.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE: BATTERY ======================== -->
+  <section class="page" id="page-battery">
+    <div class="container">
+      <div class="page-title">🔋 Battery Storage (Second-Life Cells)</div>
+      <div class="page-subtitle">Click any cell or QR code to open its dedicated #cell-ID passport</div>
+
+      <div class="card mb-16">
+        <div class="card-header">
+          <span class="card-title">📋 Second-Life Cell Inventory</span>
+          <span class="badge badge-teal" id="cell-count-badge">12 Cells</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Cell ID</th>
+                <th>Voltage (V)</th>
+                <th>Resistance (mΩ)</th>
+                <th>Capacity (%)</th>
+                <th>Temp (°C)</th>
+                <th>Grade</th>
+                <th>QR Code</th>
+                <th>Passport</th>
+              </tr>
+            </thead>
+            <tbody id="cellTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🔬 Grade a New Cell</span>
+            <span class="badge badge-orange">Demo rules - stand-in for the on-device ML model</span>
+          </div>
+          <div class="form-group"><label for="gradeVoltage" class="form-label">Voltage (V)</label><input type="number" class="form-input" id="gradeVoltage" placeholder="e.g. 3.7" step="0.01" /></div>
+          <div class="form-group"><label for="gradeResistance" class="form-label">Internal Resistance (mΩ)</label><input type="number" class="form-input" id="gradeResistance" placeholder="e.g. 45" /></div>
+          <div class="form-group"><label for="gradeCapacity" class="form-label">Capacity (% of original)</label><input type="number" class="form-input" id="gradeCapacity" placeholder="e.g. 82" min="0" max="100" /></div>
+          <div class="form-group"><label for="gradeTemp" class="form-label">Temperature (°C)</label><input type="number" class="form-input" id="gradeTemp" placeholder="e.g. 25" /></div>
+          <button class="btn btn-primary w-full" onclick="gradeCell()">🔍 Grade This Cell</button>
+          <div id="gradeResult" class="mt-16 hidden"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🏦 Active Storage Bank</span>
+            <span class="badge badge-good">Live Health</span>
+          </div>
+          <div id="storageBankDisplay"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE: CELL PASSPORT (#cell-ID) ======================== -->
+  <section class="page" id="page-cell-passport">
+    <div class="container">
+      <button class="btn btn-secondary btn-sm mb-16" onclick="location.hash='#battery'">← Back to Battery Storage</button>
+      <div class="card" id="cellPassportView"></div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE: MARKETPLACE ======================== -->
+  <section class="page" id="page-marketplace">
+    <div class="container">
+      <div class="page-title">🛒 Second-Life Battery Marketplace</div>
+      <div class="page-subtitle">Search, filter, and sort graded second-life cells or request a cell drop-off</div>
+
+      <div class="card mb-16 no-print">
+        <div class="grid-3">
+          <div>
+            <label for="mktSearch" class="form-label">Search</label>
+            <input type="search" id="mktSearch" class="form-input" placeholder="Search cell or pack..." oninput="renderMarketplace()" />
+          </div>
+          <div>
+            <label for="mktFilterGrade" class="form-label">Filter by Grade</label>
+            <select id="mktFilterGrade" class="form-select" onchange="renderMarketplace()">
+              <option value="all">All Grades</option>
+              <option value="Good">Good</option>
+              <option value="Medium">Medium</option>
+            </select>
+          </div>
+          <div>
+            <label for="mktSort" class="form-label">Sort by</label>
+            <select id="mktSort" class="form-select" onchange="renderMarketplace()">
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="life-desc">Expected Life: Longest First</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="marketplace-grid" id="marketplaceGrid"></div>
+
+      <h2 class="text-xl font-bold mb-16 mt-24">📦 Offline Collection Centres</h2>
+      <div class="grid-3 mb-16" id="collectionCentres"></div>
+
+      <div class="card" style="max-width:520px">
+        <div class="card-header"><span class="card-title">📬 Drop-off Request</span></div>
+        <div class="form-group"><label for="dropName" class="form-label">Your Name</label><input type="text" class="form-input" id="dropName" placeholder="Full name" /></div>
+        <div class="form-group"><label for="dropContact" class="form-label">Phone / Email</label><input type="text" class="form-input" id="dropContact" placeholder="Contact details" /></div>
+        <div class="form-group"><label for="dropCount" class="form-label">Number of Cells</label><input type="number" class="form-input" id="dropCount" placeholder="e.g. 10" min="1" /></div>
+        <div class="form-group">
+          <label for="dropCentre" class="form-label">Preferred Centre</label>
+          <select class="form-select" id="dropCentre">
+            <option>Chennai – Anna Nagar Centre</option>
+            <option>Coimbatore – Peelamedu Hub</option>
+            <option>Madurai – Bypass Road Depot</option>
+          </select>
+        </div>
+        <button class="btn btn-primary w-full" onclick="submitDropoff()">📤 Submit Drop-off Request</button>
+        <div id="dropoffSuccess" class="badge badge-good w-full mt-16 hidden" style="justify-content:center;padding:10px">
+          ✅ Request submitted! Our team will contact you within 24 hours.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE: ABOUT ======================== -->
+  <section class="page" id="page-about">
+    <div class="container">
+      <div class="page-title">ℹ️ About RenewGrid Monitor</div>
+      <div class="page-subtitle">Integrated renewable monitoring and second-life battery intelligence</div>
+
+      <div class="grid-2 mb-16">
+        <div class="card">
+          <h2 class="card-title mb-8">❌ The Problem</h2>
+          <p class="text-sm text-muted" style="line-height:1.7">
+            Solar farms, wind turbines, hydro units, and biomass plants rely on separate, disconnected
+            dashboards. Operators miss cross-source faults and lack a structured way to test, grade,
+            and reuse retired EV/UPS Li-ion cells for stationary storage.
+          </p>
+        </div>
+        <div class="card">
+          <h2 class="card-title mb-8">✅ Our Solution</h2>
+          <p class="text-sm text-muted" style="line-height:1.7">
+            RenewGrid Monitor unifies all four renewable sources on one screen, detects persistent
+            faults automatically, forecasts 6-hour supply vs. demand, and gives every second-life
+            battery cell a traceable QR passport.
+          </p>
+        </div>
+      </div>
+
+      <div class="card mb-16">
+        <h2 class="card-title mb-8">⚙️ How It Works</h2>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="text-xl mb-8">🔌</div><div class="font-bold text-sm">Sensors</div><div class="text-xs text-muted mt-8">Voltage, current, wind, flow, temp</div></div>
+          <div class="flow-step"><div class="text-xl mb-8">📡</div><div class="font-bold text-sm">ESP32</div><div class="text-xs text-muted mt-8">Edge acquisition &amp; local buffer</div></div>
+          <div class="flow-step"><div class="text-xl mb-8">☁️</div><div class="font-bold text-sm">Cloud API</div><div class="text-xs text-muted mt-8">REST / MQTT stream</div></div>
+          <div class="flow-step"><div class="text-xl mb-8">🤖</div><div class="font-bold text-sm">ML Engine</div><div class="text-xs text-muted mt-8">Faults &amp; cell grading</div></div>
+          <div class="flow-step"><div class="text-xl mb-8">📊</div><div class="font-bold text-sm">Dashboard</div><div class="text-xs text-muted mt-8">Unified SPA monitor</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title mb-8">👥 Team ElectroNova</h2>
+        <p class="text-sm text-muted mb-16">R.M.D. Engineering College, Chennai, Tamil Nadu</p>
+        <div class="team-grid" id="teamGrid"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============================================================
+  FOOTER
+  ============================================================ -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-col">
+      <h4>⚡ RenewGrid Monitor</h4>
+      <p>Team ElectroNova · R.M.D. Engineering College</p>
+    </div>
+    <div class="footer-col">
+      <h4>Contact</h4>
+      <a href="mailto:team@electronova.in">team@electronova.in</a>
+      <a href="tel:+914412345678">+91 44 1234 5678</a>
+    </div>
+    <div class="footer-col">
+      <h4>Quick Links</h4>
+      <a href="#overview">Overview</a>
+      <a href="#stations">Stations</a>
+      <a href="#battery">Battery Storage</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ================================================================
+   1. CENTRAL CONFIGURATION OBJECT (All simulation, fault,
+      suitability, and cell-grading rules live here)
+   ================================================================ */
+const CONFIG = {
+  pollIntervalMs: 2000,
+  maxChartPoints: 30,
+  gridLoadKW: 145,
+
+  // Fault detection rule: 3 consecutive readings below 70% expected
+  faultRule: {
+    consecutiveCount: 3,
+    warningThresholdRatio: 0.70,  // 50% - 70% => Warning
+    criticalThresholdRatio: 0.50  // < 50%      => Critical
+  },
+
+  // Yesterday's average performance (% of expected) for ranking arrows
+  yesterdayPerformance: {
+    solar: 82,
+    wind: 74,
+    hydro: 91,
+    biomass: 78
+  },
+
+  // Suitability scoring weights (0-100)
+  suitabilityWeights: {
+    solar:   { label: 'Solar',   formulaText: 'Score = Sunlight % (0–100)' },
+    wind:    { label: 'Wind',    formulaText: 'Score = min(100, (Wind m/s ÷ 12) × 100)' },
+    hydro:   { label: 'Hydro',   formulaText: 'Score = min(100, (Water Level m ÷ 10) × 100)' },
+    biomass: { label: 'Biomass', formulaText: 'Score = Fuel Level % (0–100)' }
+  },
+
+  // Cell grading thresholds ("Demo rules - stand-in for the on-device ML model")
+  cellGrading: {
+    label: 'Demo rules - stand-in for the on-device ML model',
+    good:   { minVoltage: 3.60, maxResistance: 60,  minCapacityPct: 75, maxTemp: 32 },
+    medium: { minVoltage: 3.20, maxResistance: 120, minCapacityPct: 50, maxTemp: 40 }
+  },
+
+  stations: [
+    {
+      id: 'solar', name: 'Solar Farm Alpha', icon: '☀️', color: '#F7902E',
+      location: 'Ramanathapuram, TN', mapPos: { top: '35%', left: '72%' },
+      expectedOutput: 45, faultPart: 'PV String & Inverter',
+      suggestedAction: 'Inspect inverter MPPT tracker and check panels for shading or dust.'
+    },
+    {
+      id: 'wind', name: 'Wind Park Bravo', icon: '💨', color: '#22D3E5',
+      location: 'Tirunelveli, TN', mapPos: { top: '65%', left: '38%' },
+      expectedOutput: 60, faultPart: 'Pitch & Rotor Brake',
+      suggestedAction: 'Verify nacelle anemometer and inspect hydraulic pitch actuator.'
+    },
+    {
+      id: 'hydro', name: 'Hydro Station Charlie', icon: '💧', color: '#3B82F6',
+      location: 'Mettur Dam, TN', mapPos: { top: '25%', left: '28%' },
+      expectedOutput: 80, faultPart: 'Penstock Intake Valve',
+      suggestedAction: 'Clear intake trash rack and check penstock pressure differential.'
+    },
+    {
+      id: 'biomass', name: 'Biomass Plant Delta', icon: '🌿', color: '#22C55E',
+      location: 'Erode, TN', mapPos: { top: '42%', left: '50%' },
+      expectedOutput: 35, faultPart: 'Combustion Feeder',
+      suggestedAction: 'Check auger fuel feed rate and primary air blower damper.'
+    }
+  ]
+};
+
+/* ================================================================
+   2. STATIC DATASETS (Battery Cells, Marketplace, Centres, Team)
+   ================================================================ */
+const INITIAL_CELLS = [
+  { id: 'CELL-001', voltage: 3.72, resistance: 42,  capacityPct: 87, temp: 24, source: 'Solar Farm Alpha',      location: 'Rack A1 · Ramanathapuram' },
+  { id: 'CELL-002', voltage: 3.65, resistance: 68,  capacityPct: 70, temp: 27, source: 'Wind Park Bravo',       location: 'Rack B2 · Tirunelveli' },
+  { id: 'CELL-003', voltage: 3.10, resistance: 150, capacityPct: 45, temp: 35, source: 'Hydro Station Charlie', location: 'Recycle Bay · Mettur' },
+  { id: 'CELL-004', voltage: 3.80, resistance: 38,  capacityPct: 92, temp: 22, source: 'Solar Farm Alpha',      location: 'Rack A2 · Ramanathapuram' },
+  { id: 'CELL-005', voltage: 2.90, resistance: 220, capacityPct: 32, temp: 42, source: 'Biomass Plant Delta',   location: 'Recycle Bin · Erode' },
+  { id: 'CELL-006', voltage: 3.68, resistance: 55,  capacityPct: 81, temp: 25, source: 'Wind Park Bravo',       location: 'Rack B1 · Tirunelveli' },
+  { id: 'CELL-007', voltage: 3.55, resistance: 85,  capacityPct: 64, temp: 30, source: 'Hydro Station Charlie', location: 'Backup Bay · Mettur' },
+  { id: 'CELL-008', voltage: 3.75, resistance: 40,  capacityPct: 89, temp: 23, source: 'Solar Farm Alpha',      location: 'Rack A3 · Ramanathapuram' },
+  { id: 'CELL-009', voltage: 2.80, resistance: 300, capacityPct: 22, temp: 48, source: 'Biomass Plant Delta',   location: 'Recycle Bin · Erode' },
+  { id: 'CELL-010', voltage: 3.60, resistance: 72,  capacityPct: 67, temp: 28, source: 'Wind Park Bravo',       location: 'Backup Bay · Tirunelveli' },
+  { id: 'CELL-011', voltage: 3.78, resistance: 36,  capacityPct: 94, temp: 21, source: 'Solar Farm Alpha',      location: 'Rack A4 · Ramanathapuram' },
+  { id: 'CELL-012', voltage: 3.42, resistance: 110, capacityPct: 54, temp: 33, source: 'Hydro Station Charlie', location: 'Backup Bay · Mettur' }
+];
+
+const MARKET_LISTINGS = [
+  { id: 'PACK-A',   name: '8-Cell Storage Pack',   grade: 'Good',   cells: 8, capacity: '21.6 Ah', lifeMonths: 42, life: '3.5 years', priceNum: 4800, price: '₹4,800' },
+  { id: 'PACK-B',   name: '4-Cell Backup Pack',    grade: 'Medium', cells: 4, capacity: '8.0 Ah',  lifeMonths: 18, life: '1.5 years', priceNum: 1200, price: '₹1,200' },
+  { id: 'CELL-004', name: 'Single Cell CELL-004',  grade: 'Good',   cells: 1, capacity: '92% SoH', lifeMonths: 36, life: '3.0 years', priceNum: 650,  price: '₹650' },
+  { id: 'CELL-006', name: 'Single Cell CELL-006',  grade: 'Good',   cells: 1, capacity: '81% SoH', lifeMonths: 30, life: '2.5 years', priceNum: 590,  price: '₹590' },
+  { id: 'CELL-007', name: 'Single Cell CELL-007',  grade: 'Medium', cells: 1, capacity: '64% SoH', lifeMonths: 18, life: '1.5 years', priceNum: 280,  price: '₹280' },
+  { id: 'CELL-012', name: 'Single Cell CELL-012',  grade: 'Medium', cells: 1, capacity: '54% SoH', lifeMonths: 12, life: '1.0 year',  priceNum: 200,  price: '₹200' }
+];
+
+const COLLECTION_CENTRES = [
+  { name: 'Chennai – Anna Nagar Centre', address: '52, 7th Ave, Anna Nagar, Chennai', hours: 'Mon–Sat 9am–6pm', cells: 240 },
+  { name: 'Coimbatore – Peelamedu Hub',  address: '14, Avinashi Rd, Peelamedu, CBE',  hours: 'Mon–Fri 9am–5pm',  cells: 180 },
+  { name: 'Madurai – Bypass Road Depot', address: '88, Bypass Rd, Madurai',           hours: 'Tue–Sun 10am–5pm', cells: 95  }
+];
+
+const TEAM = [
+  { name: 'Aravind R.',    role: 'Team Lead & IoT',    emoji: 'AR', color: '#22D3E5' },
+  { name: 'Priya S.',      role: 'ML & Analytics',     emoji: 'PS', color: '#F7902E' },
+  { name: 'Karthik M.',    role: 'Full Stack Dev',     emoji: 'KM', color: '#22C55E' },
+  { name: 'Deepika V.',    role: 'Hardware & Sensors', emoji: 'DV', color: '#8B5CF6' },
+  { name: 'Siva Kumar T.', role: 'Battery Research',   emoji: 'SK', color: '#EAB308' }
+];
+
+/* ================================================================
+   3. APPLICATION STATE
+   ================================================================ */
+let liveData = {};
+let readingsLog = []; // Capped for CSV export
+let genHistory = [];  // Last 30 points
+let alerts = [];
+let alertFilter = 'all';
+let lowOutputStreak = { solar: 0, wind: 0, hydro: 0, biomass: 0 };
+let activeFaults = {}; // stationId -> alertId (prevents duplicate alerts)
+let forcedFaultStation = null;
+
+let simStep = 0;
+let windBase = 8.5;
+let hydroLevel = 7.4;
+let biomassStepFuel = 68;
+let whatIfActive = false;
+let whatIfValues = { cloud: 20, wind: 8.5, water: 7.4 };
+
+let offlineMode = false;
+let offlineQueue = [];
+let apiMode = 'demo'; // 'demo' | 'live'
+let apiUrl = '';
+let co2Total = 0;
+let kwhGenerated = 0;
+let batteryStored = 42.5;
+let currentPage = 'overview';
+
+let homeGenChartRef = null;
+let comparisonChartRef = null;
+let supplyDemandChartRef = null;
+let passportChartRef = null;
+
+/* ================================================================
+   4. DATA ACCESS LAYER — getReadings() (Demo / Live API Switch)
+   ================================================================ */
+async function getReadings() {
+  if (apiMode === 'live' && apiUrl) {
+    try {
+      const res = await fetch(apiUrl, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      if (!Array.isArray(json)) throw new Error('Expected JSON array of stations');
+      document.getElementById('apiErrorMsg').textContent = '';
+      const mapped = {};
+      json.forEach(item => {
+        if (item && item.id) mapped[item.id] = item;
+      });
+      return mapped;
+    } catch (err) {
+      document.getElementById('apiErrorMsg').textContent = `Live API failed (${err.message}). Fell back to Demo mode.`;
+      enableDemoMode(true);
+    }
+  }
+  return generateSimulatedReadings();
+}
+
+/* Realistic pattern simulation: Solar daytime curve + cloud dips, Wind gusts, Hydro steady, Biomass steps */
+function generateSimulatedReadings() {
+  simStep++;
+  // Solar: daytime bell curve + occasional cloud dip
+  const daytimeFactor = Math.max(0.25, Math.sin((simStep % 60) / 60 * Math.PI));
+  const cloudDip = (Math.random() < 0.14) ? 0.45 : 1.0;
+  const sunlight = whatIfActive
+    ? Math.max(5, 100 - whatIfValues.cloud)
+    : Math.min(100, Math.max(10, 88 * daytimeFactor * cloudDip + (Math.random() - 0.5) * 4));
+  const solarV = 360 + (sunlight / 100) * 40;
+  const solarA = (sunlight / 100) * 125;
+  let solarPower = parseFloat(((solarV * solarA) / 1000).toFixed(2));
+
+  // Wind: base + gusts
+  const gust = Math.random() < 0.18 ? (Math.random() * 4.5) : 0;
+  windBase = Math.min(14, Math.max(3.5, windBase + (Math.random() - 0.5) * 0.8));
+  const windSpeed = whatIfActive ? whatIfValues.wind : parseFloat((windBase + gust).toFixed(2));
+  const rotorRPM = Math.round(windSpeed * 38);
+  let windPower = parseFloat((0.5 * 1.225 * Math.PI * 121 * Math.pow(windSpeed, 3) / 1000 * 0.42).toFixed(2));
+
+  // Hydro: steady with very slow drift
+  hydroLevel = Math.min(9.5, Math.max(4.5, hydroLevel + Math.sin(simStep * 0.1) * 0.05));
+  const waterLevel = whatIfActive ? whatIfValues.water : parseFloat(hydroLevel.toFixed(2));
+  const waterFlow = parseFloat((1.18 + Math.sin(simStep * 0.08) * 0.06).toFixed(2));
+  let hydroPower = parseFloat((9.81 * waterFlow * waterLevel * 0.9).toFixed(2));
+
+  // Biomass: changes in discrete steps every 6 ticks
+  if (simStep % 6 === 0) {
+    const steps = [56, 64, 70, 74, 62];
+    biomassStepFuel = steps[Math.floor(Math.random() * steps.length)];
+  }
+  const biomassTemp = 270 + Math.round(biomassStepFuel * 0.35);
+  let biomassPower = parseFloat((biomassStepFuel * 0.5).toFixed(2));
+
+  // Apply manual simulated fault if active
+  if (forcedFaultStation === 'solar')   solarPower = 12.0;
+  if (forcedFaultStation === 'wind')    windPower = 18.0;
+  if (forcedFaultStation === 'hydro')   hydroPower = 24.0;
+  if (forcedFaultStation === 'biomass') biomassPower = 11.0;
+
+  return {
+    solar:   { voltage: solarV.toFixed(1), current: solarA.toFixed(1), sunlight: sunlight.toFixed(0), _power: solarPower },
+    wind:    { windSpeed: windSpeed.toFixed(1), rotorRPM, _power: windPower },
+    hydro:   { waterFlow: waterFlow.toFixed(2), waterLevel: waterLevel.toFixed(2), _power: hydroPower },
+    biomass: { temperature: biomassTemp, fuelLevel: biomassStepFuel, _power: biomassPower }
+  };
+}
+
+/* ================================================================
+   5. FAULT DETECTION & NOTIFICATIONS (3 consecutive <70% readings)
+   ================================================================ */
+function evaluateFaults() {
+  CONFIG.stations.forEach(st => {
+    const r = liveData[st.id];
+    if (!r) return;
+    const ratio = (r._power || 0) / st.expectedOutput;
+
+    if (ratio < CONFIG.faultRule.warningThresholdRatio) {
+      lowOutputStreak[st.id]++;
+      if (lowOutputStreak[st.id] >= CONFIG.faultRule.consecutiveCount) {
+        const severity = ratio < CONFIG.faultRule.criticalThresholdRatio ? 'critical' : 'warning';
+        if (!activeFaults[st.id]) {
+          const alertObj = {
+            id: Date.now() + Math.random(),
+            stationId: st.id,
+            station: `${st.icon} ${st.name}`,
+            part: st.faultPart,
+            severity,
+            status: 'active',
+            detail: `Output at ${(ratio * 100).toFixed(0)}% (${r._power} kW vs ${st.expectedOutput} kW expected) for 3 consecutive readings.`,
+            action: st.suggestedAction,
+            time: new Date().toLocaleTimeString(),
+            resolvedTime: null
+          };
+          alerts.unshift(alertObj);
+          if (alerts.length > 50) alerts.pop();
+          activeFaults[st.id] = alertObj.id;
+          if (severity === 'critical') sendBrowserNotification(alertObj);
+        } else {
+          // Escalate warning to critical without duplicating
+          const existing = alerts.find(a => a.id === activeFaults[st.id]);
+          if (existing && existing.severity === 'warning' && severity === 'critical') {
+            existing.severity = 'critical';
+            existing.detail = `Output dropped further to ${(ratio * 100).toFixed(0)}% (${r._power} kW).`;
+            sendBrowserNotification(existing);
+          }
+        }
+      }
+    } else {
+      lowOutputStreak[st.id] = 0;
+      if (activeFaults[st.id]) {
+        const existing = alerts.find(a => a.id === activeFaults[st.id]);
+        if (existing) {
+          existing.status = 'resolved';
+          existing.resolvedTime = new Date().toLocaleTimeString();
+        }
+        delete activeFaults[st.id];
+      }
+    }
+  });
+}
+
+function simulateFault() {
+  const sel = document.getElementById('faultStationSelect').value;
+  forcedFaultStation = sel;
+  lowOutputStreak[sel] = CONFIG.faultRule.consecutiveCount;
+  // Trigger immediate evaluation
+  tick(true);
+  setTimeout(() => { if (forcedFaultStation === sel) forcedFaultStation = null; }, 10000);
+}
+
+function requestNotifPermission() {
+  if (!('Notification' in window)) return;
+  Notification.requestPermission().then(perm => {
+    document.getElementById('notifBtn').textContent = perm === 'granted' ? '🔔 Alerts On' : '🔕 Blocked';
+  });
+}
+
+function sendBrowserNotification(alertObj) {
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification(`Critical Alert: ${alertObj.station}`, {
+      body: `${alertObj.part} — ${alertObj.detail}`
+    });
+  }
+}
+
+/* ================================================================
+   6. CELL GRADING ENGINE (Uses CONFIG.cellGrading)
+   ================================================================ */
+function gradeCellLogic(v, r, capPct, t) {
+  const gCfg = CONFIG.cellGrading.good;
+  const mCfg = CONFIG.cellGrading.medium;
+
+  if (v < mCfg.minVoltage)  return { grade: 'Trash', css: 'badge-danger', usage: 'Recycle', rule: `Voltage ${v}V < ${mCfg.minVoltage}V minimum threshold` };
+  if (r > mCfg.maxResistance) return { grade: 'Trash', css: 'badge-danger', usage: 'Recycle', rule: `Internal resistance ${r} mΩ > ${mCfg.maxResistance} mΩ limit` };
+  if (capPct < mCfg.minCapacityPct) return { grade: 'Trash', css: 'badge-danger', usage: 'Recycle', rule: `Capacity ${capPct}% < ${mCfg.minCapacityPct}% minimum` };
+  if (t > mCfg.maxTemp) return { grade: 'Trash', css: 'badge-danger', usage: 'Recycle', rule: `Temperature ${t}°C > ${mCfg.maxTemp}°C safety limit` };
+
+  if (v >= gCfg.minVoltage && r <= gCfg.maxResistance && capPct >= gCfg.minCapacityPct && t <= gCfg.maxTemp) {
+    return { grade: 'Good', css: 'badge-good', usage: 'Active Storage Bank', rule: 'Meets all Good thresholds (V ≥ 3.6V, R ≤ 60mΩ, Cap ≥ 75%, T ≤ 32°C)' };
+  }
+  const reasons = [];
+  if (v < gCfg.minVoltage) reasons.push(`Voltage ${v}V < ${gCfg.minVoltage}V`);
+  if (r > gCfg.maxResistance) reasons.push(`Resistance ${r} mΩ > ${gCfg.maxResistance} mΩ`);
+  if (capPct < gCfg.minCapacityPct) reasons.push(`Capacity ${capPct}% < ${gCfg.minCapacityPct}%`);
+  if (t > gCfg.maxTemp) reasons.push(`Temp ${t}°C > ${gCfg.maxTemp}°C`);
+  return { grade: 'Medium', css: 'badge-orange', usage: 'Backup Use', rule: reasons.join(' · ') };
+}
+
+function gradeCell() {
+  const v = parseFloat(document.getElementById('gradeVoltage').value);
+  const r = parseFloat(document.getElementById('gradeResistance').value);
+  const c = parseFloat(document.getElementById('gradeCapacity').value);
+  const t = parseFloat(document.getElementById('gradeTemp').value);
+  if ([v, r, c, t].some(isNaN)) { alert('Please enter all four cell measurements.'); return; }
+  const res = gradeCellLogic(v, r, c, t);
+  const box = document.getElementById('gradeResult');
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <div style="background:var(--bg-secondary);padding:14px;border-radius:var(--radius-sm);border:1px solid var(--border)">
+      <div class="flex-between mb-8">
+        <span class="badge ${res.css}">${res.grade} — ${res.usage}</span>
+        <span class="text-xs text-muted">${CONFIG.cellGrading.label}</span>
+      </div>
+      <div class="text-sm"><strong>Rule triggered:</strong> ${res.rule}</div>
+    </div>`;
+}
+
+/* ================================================================
+   7. RENDERING FUNCTIONS (Only update active page charts)
+   ================================================================ */
+function renderOverview() {
+  const totalKW = Object.values(liveData).reduce((s, r) => s + (r._power || 0), 0);
+  const activeCount = alerts.filter(a => a.status === 'active').length;
+
+  document.getElementById('sc-totalGen').textContent = totalKW.toFixed(1) + ' kW';
+  document.getElementById('sc-stored').textContent = batteryStored.toFixed(1) + ' kWh';
+  document.getElementById('sc-available').textContent = (totalKW + batteryStored).toFixed(1) + ' kWh';
+  document.getElementById('sc-alerts').textContent = activeCount;
+  document.getElementById('sc-alerts-sub').textContent = activeCount ? `${activeCount} active fault(s)` : 'All systems nominal';
+  document.getElementById('co2Counter').textContent = co2Total.toFixed(1) + ' kg';
+  document.getElementById('kwhGen').textContent = kwhGenerated.toFixed(2) + ' kWh';
+
+  // Update animated energy flow SVG
+  const mapWidth = kw => Math.min(10, Math.max(2, (kw / 10).toFixed(1)));
+  ['solar', 'wind', 'hydro', 'biomass'].forEach(id => {
+    const kw = (liveData[id] || {})._power || 0;
+    const line = document.getElementById('flow-' + id);
+    const lbl = document.getElementById('fn-' + id);
+    if (line) line.setAttribute('stroke-width', mapWidth(kw));
+    if (lbl) lbl.textContent = kw.toFixed(1) + ' kW';
+  });
+  document.getElementById('fn-battery').textContent = batteryStored.toFixed(1) + ' kWh stored';
+  document.getElementById('fn-bank-in').textContent = `In: ${totalKW.toFixed(1)} kW`;
+  document.getElementById('fn-load').textContent = `Demand: ${CONFIG.gridLoadKW} kW`;
+  document.getElementById('flow-load').setAttribute('stroke-width', mapWidth(Math.min(totalKW + batteryStored, CONFIG.gridLoadKW)));
+
+  // Only update Home chart when Overview is visible
+  if (homeGenChartRef && currentPage === 'overview') {
+    homeGenChartRef.data.labels = genHistory.map(h => h.time);
+    homeGenChartRef.data.datasets[0].data = genHistory.map(h => h.kw);
+    homeGenChartRef.update('none');
+  }
+}
+
+function renderStations() {
+  const cards = document.getElementById('stationCards');
+  cards.innerHTML = CONFIG.stations.map(st => {
+    const r = liveData[st.id] || {};
+    const ratio = (r._power || 0) / st.expectedOutput;
+    const badge = ratio >= 0.7 ? ['Normal', 'badge-good'] : ratio >= 0.5 ? ['Warning', 'badge-warn'] : ['Fault', 'badge-danger'];
+    const rows = Object.entries(r).filter(([k]) => k !== '_power').map(([k, v]) =>
+      `<div class="sensor-row"><span class="text-muted">${k}</span><strong>${v}</strong></div>`
+    ).join('');
+    return `<div class="station-card">
+      <div class="flex-between mb-8">
+        <div><strong>${st.icon} ${st.name}</strong><div class="text-xs text-muted">📍 ${st.location}</div></div>
+        <span class="badge ${badge[1]}">${badge[0]}</span>
+      </div>
+      ${rows}
+      <div class="power-output"><span class="text-sm text-muted">Power Output</span><span class="power-val">${(r._power || 0).toFixed(1)} kW</span></div>
+    </div>`;
+  }).join('');
+
+  // Map pins & list
+  const mapV = document.getElementById('mapVisual');
+  mapV.innerHTML = CONFIG.stations.map(st => {
+    const ratio = ((liveData[st.id] || {})._power || 0) / st.expectedOutput;
+    const dot = ratio >= 0.7 ? 'dot-good' : ratio >= 0.5 ? 'dot-warn' : 'dot-danger';
+    return `<div class="map-station-pin" style="top:${st.mapPos.top};left:${st.mapPos.left}">
+      <span class="pin-dot ${dot}"></span>
+      <span class="pin-label">${st.icon} ${st.name.split(' ')[0]}</span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('stationList').innerHTML = CONFIG.stations.map(st => {
+    const kw = ((liveData[st.id] || {})._power || 0).toFixed(1);
+    return `<div class="flex-between" style="padding:6px 0;border-bottom:1px solid var(--border)">
+      <span class="text-sm font-semibold">${st.icon} ${st.name} (${st.location})</span>
+      <span class="text-sm text-teal font-bold">${kw} kW / ${st.expectedOutput} kW</span>
+    </div>`;
+  }).join('');
+
+  // Performance ranking with yesterday comparison arrow
+  const ranked = CONFIG.stations.map(st => {
+    const pct = Math.round((((liveData[st.id] || {})._power || 0) / st.expectedOutput) * 100);
+    const yest = CONFIG.yesterdayPerformance[st.id] || 75;
+    const diff = pct - yest;
+    return { ...st, pct, diff };
+  }).sort((a, b) => b.pct - a.pct);
+
+  document.getElementById('perfRanking').innerHTML = ranked.map((s, i) => {
+    const arrow = s.diff >= 0
+      ? `<span style="color:var(--good)">▲ +${s.diff}%</span>`
+      : `<span style="color:var(--danger)">▼ ${s.diff}%</span>`;
+    return `<div class="flex-between" style="padding:10px 0;border-bottom:1px solid var(--border)">
+      <span class="text-sm font-semibold">${i + 1}. ${s.icon} ${s.name}</span>
+      <div class="flex gap-12">
+        <span class="text-sm font-bold">${s.pct}%</span>
+        <span class="text-xs font-semibold">${arrow}</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Update Comparison Chart only when Stations page is visible
+  if (comparisonChartRef && currentPage === 'stations') {
+    comparisonChartRef.data.datasets[0].data = CONFIG.stations.map(s => (liveData[s.id] || {})._power || 0);
+    comparisonChartRef.update('none');
+  }
+}
+
+function renderAlerts() {
+  const list = alertFilter === 'all' ? alerts :
+    alertFilter === 'resolved' ? alerts.filter(a => a.status === 'resolved') :
+    alerts.filter(a => a.severity === alertFilter && a.status === 'active');
+
+  document.getElementById('pill-critical').textContent = alerts.filter(a => a.severity === 'critical' && a.status === 'active').length + ' Critical';
+  document.getElementById('pill-warning').textContent = alerts.filter(a => a.severity === 'warning' && a.status === 'active').length + ' Warning';
+  document.getElementById('pill-resolved').textContent = alerts.filter(a => a.status === 'resolved').length + ' Resolved';
+
+  const container = document.getElementById('alertList');
+  if (!list.length) {
+    container.innerHTML = '<div class="card text-center text-muted">No alerts matching this filter.</div>';
+    return;
+  }
+  container.innerHTML = list.map(a => `
+    <div class="alert-item ${a.status === 'resolved' ? 'resolved' : a.severity}">
+      <div>
+        <div class="font-bold text-sm">
+          ${a.status === 'resolved' ? '✅ RESOLVED' : (a.severity === 'critical' ? '🔴 CRITICAL' : '🟡 WARNING')} — ${a.station} · ${a.part}
+        </div>
+        <div class="text-sm text-muted mt-8">${a.detail}</div>
+        <div class="text-xs mt-8"><strong>Suggested action:</strong> ${a.action}</div>
+      </div>
+      <div class="text-xs text-muted" style="white-space:nowrap">
+        <div>${a.time}</div>
+        ${a.resolvedTime ? `<div style="color:var(--good)">Resolved ${a.resolvedTime}</div>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+function filterAlerts(type) { alertFilter = type; renderAlerts(); }
+function clearAlerts() { alerts = []; activeFaults = {}; renderAlerts(); }
+
+function renderSuitability() {
+  const s = liveData.solar || {}, w = liveData.wind || {}, h = liveData.hydro || {}, b = liveData.biomass || {};
+  const scores = [
+    { id: 'solar',   icon: '☀️', score: Math.round(Number(s.sunlight || 70)), reason: `Sunlight ${s.sunlight || 70}%` },
+    { id: 'wind',    icon: '💨', score: Math.min(100, Math.round((Number(w.windSpeed || 8) / 12) * 100)), reason: `Wind ${w.windSpeed || 8} m/s` },
+    { id: 'hydro',   icon: '💧', score: Math.min(100, Math.round((Number(h.waterLevel || 7) / 10) * 100)), reason: `Water ${h.waterLevel || 7} m` },
+    { id: 'biomass', icon: '🌿', score: Math.round(Number(b.fuelLevel || 68)), reason: `Fuel ${b.fuelLevel || 68}%` }
+  ];
+
+  document.getElementById('suitCards').innerHTML = scores.map(item => {
+    const cls = item.score >= 65 ? 'good' : item.score >= 35 ? 'limited' : 'unsuitable';
+    const lbl = item.score >= 65 ? '✅ Good' : item.score >= 35 ? '⚠️ Limited' : '❌ Not suitable';
+    const formula = CONFIG.suitabilityWeights[item.id].formulaText;
+    return `<div class="suit-card">
+      <div class="suit-score-ring ${cls}">${item.score}</div>
+      <div class="font-bold">${item.icon} ${CONFIG.suitabilityWeights[item.id].label}
+        <button class="tooltip-btn" aria-label="Show suitability formula">ⓘ<span class="tooltip-box">${formula}</span></button>
+      </div>
+      <div class="text-sm font-semibold mt-8">${lbl}</div>
+      <div class="text-xs text-muted mt-8">${item.reason}</div>
+    </div>`;
+  }).join('');
+
+  const totalKW = Object.values(liveData).reduce((acc, r) => acc + (r._power || 0), 0);
+  document.getElementById('suit-gen').textContent = totalKW.toFixed(1) + ' kW';
+  document.getElementById('suit-batt').textContent = batteryStored.toFixed(1) + ' kWh';
+  document.getElementById('suit-total').textContent = (totalKW + batteryStored).toFixed(1) + ' kWh';
+
+  if (supplyDemandChartRef && currentPage === 'suitability') {
+    const supply = [0, 1, 2, 3, 4, 5, 6].map(i => parseFloat(Math.max(15, totalKW * (1 - i * 0.06)).toFixed(1)));
+    const demand = [110, 125, 138, 152, 160, 142, 120];
+    const shortage = supply.some((v, idx) => v + batteryStored * 0.5 < demand[idx]);
+    document.getElementById('shortage-badge').innerHTML = shortage ? '<span class="badge badge-danger">⚠️ Shortage Expected</span>' : '<span class="badge badge-good">✅ Adequate</span>';
+    document.getElementById('shortage-warning').classList.toggle('hidden', !shortage);
+    supplyDemandChartRef.data.datasets[0].data = supply;
+    supplyDemandChartRef.data.datasets[1].data = demand;
+    supplyDemandChartRef.update('none');
+  }
+}
+
+function onWhatIfChange() {
+  whatIfActive = true;
+  whatIfValues.cloud = Number(document.getElementById('sliderCloud').value);
+  whatIfValues.wind  = Number(document.getElementById('sliderWind').value);
+  whatIfValues.water = Number(document.getElementById('sliderWater').value);
+  document.getElementById('valCloud').textContent = whatIfValues.cloud + '%';
+  document.getElementById('valWind').textContent  = whatIfValues.wind + ' m/s';
+  document.getElementById('valWater').textContent = whatIfValues.water + ' m';
+  tick(true);
+}
+
+function resetWhatIf() {
+  whatIfActive = false;
+  document.getElementById('sliderCloud').value = 20;
+  document.getElementById('sliderWind').value  = 8.5;
+  document.getElementById('sliderWater').value = 7.4;
+  document.getElementById('valCloud').textContent = '20%';
+  document.getElementById('valWind').textContent  = '8.5 m/s';
+  document.getElementById('valWater').textContent = '7.4 m';
+  tick(true);
+}
+
+function renderBattery() {
+  const tbody = document.getElementById('cellTableBody');
+  tbody.innerHTML = INITIAL_CELLS.map(c => {
+    const g = gradeCellLogic(c.voltage, c.resistance, c.capacityPct, c.temp);
+    return `<tr>
+      <td><strong>${c.id}</strong></td>
+      <td>${c.voltage.toFixed(2)}</td>
+      <td>${c.resistance}</td>
+      <td>${c.capacityPct}%</td>
+      <td>${c.temp}</td>
+      <td><span class="badge ${g.css}">${g.grade}</span></td>
+      <td><a href="#cell-${c.id}" aria-label="Open passport for ${c.id}"><div id="qr-${c.id}" style="width:44px;height:44px"></div></a></td>
+      <td><a href="#cell-${c.id}" class="btn btn-sm btn-secondary">📄 Passport</a></td>
+    </tr>`;
+  }).join('');
+
+  INITIAL_CELLS.forEach(c => {
+    const el = document.getElementById('qr-' + c.id);
+    if (el && !el.children.length && typeof QRCode !== 'undefined') {
+      new QRCode(el, { text: `${location.origin}${location.pathname}#cell-${c.id}`, width: 44, height: 44, colorDark: '#22D3E5', colorLight: 'transparent' });
+    }
+  });
+
+  const good = INITIAL_CELLS.filter(c => gradeCellLogic(c.voltage, c.resistance, c.capacityPct, c.temp).grade === 'Good');
+  const med  = INITIAL_CELLS.filter(c => gradeCellLogic(c.voltage, c.resistance, c.capacityPct, c.temp).grade === 'Medium');
+  const trash= INITIAL_CELLS.filter(c => gradeCellLogic(c.voltage, c.resistance, c.capacityPct, c.temp).grade === 'Trash');
+  const pct = Math.round((batteryStored / 80) * 100);
+
+  document.getElementById('storageBankDisplay').innerHTML = `
+    <div class="flex-between mb-8"><span class="text-sm text-muted">Bank Charge</span><strong>${batteryStored.toFixed(1)} / 80 kWh (${pct}%)</strong></div>
+    <div class="progress mb-16"><div class="progress-fill" style="width:${pct}%;background:var(--good)"></div></div>
+    <div class="flex-wrap mb-16">
+      <span class="badge badge-good">Good: ${good.length}</span>
+      <span class="badge badge-orange">Backup use: ${med.length}</span>
+      <span class="badge badge-danger">Recycle: ${trash.length}</span>
+    </div>
+    ${good.map(c => `<div class="mb-8"><div class="flex-between text-xs mb-8"><strong>${c.id}</strong><span>${c.capacityPct}% SoH</span></div><div class="progress"><div class="progress-fill" style="width:${c.capacityPct}%;background:var(--teal)"></div></div></div>`).join('')}
+  `;
+}
+
+function renderCellPassport(cellId) {
+  const cell = INITIAL_CELLS.find(c => c.id === cellId) || INITIAL_CELLS[0];
+  const g = gradeCellLogic(cell.voltage, cell.resistance, cell.capacityPct, cell.temp);
+  const view = document.getElementById('cellPassportView');
+  view.innerHTML = `
+    <div class="flex-between mb-16">
+      <div><h1 class="text-2xl font-bold">📄 Cell Passport: ${cell.id}</h1><div class="text-sm text-muted">Linked source: ${cell.source} · Location: ${cell.location}</div></div>
+      <span class="badge ${g.css}" style="font-size:0.95rem;padding:6px 14px">${g.grade} (${g.usage})</span>
+    </div>
+    <div class="grid-4 mb-16">
+      <div class="card"><div class="text-xs text-muted">Voltage</div><div class="text-xl font-bold">${cell.voltage} V</div></div>
+      <div class="card"><div class="text-xs text-muted">Resistance</div><div class="text-xl font-bold">${cell.resistance} mΩ</div></div>
+      <div class="card"><div class="text-xs text-muted">Capacity</div><div class="text-xl font-bold">${cell.capacityPct}%</div></div>
+      <div class="card"><div class="text-xs text-muted">Temperature</div><div class="text-xl font-bold">${cell.temp} °C</div></div>
+    </div>
+    <div class="text-sm mb-16"><strong>Grading Rule (${CONFIG.cellGrading.label}):</strong> ${g.rule}</div>
+    <div class="grid-2">
+      <div><div class="font-bold text-sm mb-8">📈 7-Day Health History (SoH %)</div><div class="chart-wrap"><canvas id="passportChart"></canvas></div></div>
+      <div class="text-center"><div class="font-bold text-sm mb-8">📱 Passport QR</div><div id="passportBigQR" style="display:inline-block;padding:12px;background:#fff;border-radius:10px"></div></div>
+    </div>`;
+
+  if (passportChartRef) passportChartRef.destroy();
+  const hist = [6, 5, 4, 3, 2, 1, 0].map(d => Math.min(100, cell.capacityPct + d * 0.4));
+  passportChartRef = new Chart(document.getElementById('passportChart'), {
+    type: 'line',
+    data: { labels: ['6d ago', '5d', '4d', '3d', '2d', '1d', 'Today'], datasets: [{ label: 'SoH %', data: hist, borderColor: '#22D3E5', fill: true, backgroundColor: 'rgba(34,211,229,0.15)', tension: 0.3 }] },
+    options: buildChartOptions('%')
+  });
+  if (typeof QRCode !== 'undefined') {
+    new QRCode(document.getElementById('passportBigQR'), { text: `${location.origin}${location.pathname}#cell-${cell.id}`, width: 120, height: 120 });
+  }
+}
+
+function renderMarketplace() {
+  const q = (document.getElementById('mktSearch').value || '').toLowerCase();
+  const grade = document.getElementById('mktFilterGrade').value;
+  const sort = document.getElementById('mktSort').value;
+
+  let items = MARKET_LISTINGS.filter(i =>
+    (grade === 'all' || i.grade === grade) &&
+    (i.name.toLowerCase().includes(q) || i.id.toLowerCase().includes(q))
+  );
+  if (sort === 'price-asc')  items.sort((a, b) => a.priceNum - b.priceNum);
+  if (sort === 'price-desc') items.sort((a, b) => b.priceNum - a.priceNum);
+  if (sort === 'life-desc')  items.sort((a, b) => b.lifeMonths - a.lifeMonths);
+
+  document.getElementById('marketplaceGrid').innerHTML = items.map(i => `
+    <div class="card">
+      <div class="flex-between mb-8"><strong>${i.name}</strong><span class="badge ${i.grade === 'Good' ? 'badge-good' : 'badge-orange'}">${i.grade}</span></div>
+      <div class="text-sm text-muted">Capacity: ${i.capacity} · Expected life: ${i.life}</div>
+      <div class="market-price">${i.price}</div>
+      <button class="btn btn-primary btn-sm w-full" onclick="alert('Enquiry sent for ${i.name} (${i.price}).')">📧 Enquire</button>
+    </div>`).join('') || '<div class="text-muted">No matching listings found.</div>';
+
+  document.getElementById('collectionCentres').innerHTML = COLLECTION_CENTRES.map(c => `
+    <div class="card"><div class="font-bold mb-8">📦 ${c.name}</div><div class="text-sm text-muted">${c.address}</div><div class="text-xs text-muted mt-8">${c.hours} · ${c.cells} cells</div></div>
+  `).join('');
+}
+
+function submitDropoff() {
+  if (!document.getElementById('dropName').value.trim()) { alert('Please enter your name.'); return; }
+  document.getElementById('dropoffSuccess').classList.remove('hidden');
+}
+
+/* ================================================================
+   8. CHARTS, THEME, CSV EXPORT, OFFLINE & HASH ROUTING
+   ================================================================ */
+function buildChartOptions(unit) {
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  const tickColor = isLight ? '#475569' : '#94B0D8';
+  const gridColor = isLight ? 'rgba(7,22,47,0.08)' : 'rgba(255,255,255,0.07)';
+  return {
+    responsive: true, maintainAspectRatio: true, animation: false,
+    plugins: { legend: { labels: { color: tickColor } } },
+    scales: {
+      x: { grid: { color: gridColor }, ticks: { color: tickColor, maxTicksLimit: 8 } },
+      y: { grid: { color: gridColor }, ticks: { color: tickColor, callback: v => v + ' ' + unit } }
+    }
+  };
+}
+
+function initCharts() {
+  homeGenChartRef = new Chart(document.getElementById('homeGenChart'), {
+    type: 'line',
+    data: { labels: [], datasets: [{ label: 'Total Generation (kW)', data: [], borderColor: '#22D3E5', backgroundColor: 'rgba(34,211,229,0.14)', fill: true, tension: 0.35, pointRadius: 2 }] },
+    options: buildChartOptions('kW')
+  });
+  comparisonChartRef = new Chart(document.getElementById('comparisonChart'), {
+    type: 'bar',
+    data: {
+      labels: CONFIG.stations.map(s => s.name.split(' ')[0]),
+      datasets: [
+        { label: 'Actual (kW)', data: [0,0,0,0], backgroundColor: 'rgba(34,211,229,0.75)' },
+        { label: 'Expected (kW)', data: CONFIG.stations.map(s => s.expectedOutput), backgroundColor: 'rgba(247,144,46,0.45)' }
+      ]
+    },
+    options: buildChartOptions('kW')
+  });
+  supplyDemandChartRef = new Chart(document.getElementById('supplyDemandChart'), {
+    type: 'line',
+    data: {
+      labels: ['Now', '+1h', '+2h', '+3h', '+4h', '+5h', '+6h'],
+      datasets: [
+        { label: 'Supply (kW)', data: [], borderColor: '#22D3E5', fill: true, backgroundColor: 'rgba(34,211,229,0.15)', tension: 0.35 },
+        { label: 'Demand (kW)', data: [], borderColor: '#F7902E', borderDash: [6,3], tension: 0.35 }
+      ]
+    },
+    options: buildChartOptions('kW')
+  });
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('renewgrid_theme', theme);
+  document.getElementById('themeToggle').textContent = theme === 'dark' ? '🌙 Dark' : '☀️ Light';
+  [homeGenChartRef, comparisonChartRef, supplyDemandChartRef, passportChartRef].forEach(ch => {
+    if (!ch) return;
+    const opts = buildChartOptions(ch === passportChartRef ? '%' : 'kW');
+    ch.options.plugins.legend.labels.color = opts.plugins.legend.labels.color;
+    ch.options.scales.x = opts.scales.x;
+    ch.options.scales.y.grid = opts.scales.y.grid;
+    ch.options.scales.y.ticks.color = opts.scales.y.ticks.color;
+    ch.update('none');
+  });
+}
+function toggleTheme() {
+  const curr = document.documentElement.getAttribute('data-theme') || 'dark';
+  applyTheme(curr === 'dark' ? 'light' : 'dark');
+}
+
+function toggleApiBar() { document.getElementById('api-bar').classList.toggle('open'); }
+function enableLiveMode() {
+  const url = document.getElementById('apiUrlInput').value.trim();
+  if (!url) { document.getElementById('apiErrorMsg').textContent = 'Enter a JSON URL first.'; return; }
+  apiUrl = url; apiMode = 'live';
+  document.getElementById('apiModeBtn').textContent = '🌐 Live';
+  document.getElementById('modeTag').textContent = 'Live API';
+  document.getElementById('modeTag').classList.add('live');
+  tick(true);
+}
+function enableDemoMode(keepError) {
+  apiMode = 'demo';
+  document.getElementById('apiModeBtn').textContent = '🔌 Demo';
+  document.getElementById('modeTag').textContent = 'Simulated data';
+  document.getElementById('modeTag').classList.remove('live');
+  if (!keepError) document.getElementById('apiErrorMsg').textContent = '';
+}
+
+function toggleOffline() {
+  offlineMode = !offlineMode;
+  const banner = document.getElementById('offline-banner');
+  document.getElementById('offlineToggle').textContent = offlineMode ? '📴 Offline' : '📶 Online';
+  if (offlineMode) {
+    banner.style.display = 'block';
+    document.getElementById('syncBarWrap').classList.add('hidden');
+    document.getElementById('offlineQueueCount').textContent = `${offlineQueue.length} readings queued`;
+  } else if (offlineQueue.length > 0) {
+    const count = offlineQueue.length;
+    document.getElementById('syncBarWrap').classList.remove('hidden');
+    document.getElementById('offlineQueueCount').textContent = `Syncing ${count} readings...`;
+    setTimeout(() => { document.getElementById('syncBarFill').style.width = '100%'; }, 50);
+    setTimeout(() => {
+      offlineQueue = [];
+      document.getElementById('syncBarFill').style.width = '0%';
+      banner.style.display = 'none';
+    }, 1100);
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+function downloadCSV(filename, rows) {
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = filename;
+  a.click();
+}
+function exportReadingsCSV() {
+  const rows = [['Time', 'Solar (kW)', 'Wind (kW)', 'Hydro (kW)', 'Biomass (kW)', 'Total (kW)']];
+  readingsLog.forEach(r => rows.push([r.time, r.solar, r.wind, r.hydro, r.biomass, r.total]));
+  downloadCSV('renewgrid-readings.csv', rows);
+}
+function exportAlertsCSV() {
+  const rows = [['Time', 'Station', 'Part', 'Severity', 'Status', 'Detail', 'Suggested Action']];
+  alerts.forEach(a => rows.push([a.time, a.station, a.part, a.severity, a.status, a.detail, a.action]));
+  downloadCSV('renewgrid-alerts.csv', rows);
+}
+
+/* Hash Router */
+function handleRoute() {
+  const hash = (location.hash || '#overview').replace('#', '');
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('#navLinks a').forEach(a => a.classList.remove('active'));
+
+  if (hash.startsWith('cell-')) {
+    currentPage = 'cell-passport';
+    document.getElementById('page-cell-passport').classList.add('active');
+    renderCellPassport(hash.replace('cell-', ''));
+    return;
+  }
+  const valid = ['overview', 'stations', 'alerts', 'suitability', 'battery', 'marketplace', 'about'];
+  currentPage = valid.includes(hash) ? hash : 'overview';
+  document.getElementById('page-' + currentPage).classList.add('active');
+  const navLink = document.querySelector(`#navLinks a[data-page="${currentPage}"]`);
+  if (navLink) navLink.classList.add('active');
+
+  if (currentPage === 'overview')    renderOverview();
+  if (currentPage === 'stations')    renderStations();
+  if (currentPage === 'alerts')      renderAlerts();
+  if (currentPage === 'suitability') renderSuitability();
+  if (currentPage === 'battery')     renderBattery();
+  if (currentPage === 'marketplace') renderMarketplace();
+  document.getElementById('navLinks').classList.remove('open');
+}
+
+function toggleMenu() {
+  const nav = document.getElementById('navLinks');
+  nav.classList.toggle('open');
+  document.getElementById('hamburger').setAttribute('aria-expanded', nav.classList.contains('open'));
+}
+
+/* ================================================================
+   9. MAIN POLLING LOOP (Every 2 seconds)
+   ================================================================ */
+async function tick(skipAccumulate) {
+  liveData = await getReadings();
+  const totalKW = Object.values(liveData).reduce((s, r) => s + (r._power || 0), 0);
+  const nowStr = new Date().toLocaleTimeString();
+
+  if (!skipAccumulate) {
+    genHistory.push({ time: nowStr, kw: parseFloat(totalKW.toFixed(2)) });
+    if (genHistory.length > CONFIG.maxChartPoints) genHistory.shift();
+
+    readingsLog.push({
+      time: nowStr,
+      solar: (liveData.solar || {})._power || 0,
+      wind: (liveData.wind || {})._power || 0,
+      hydro: (liveData.hydro || {})._power || 0,
+      biomass: (liveData.biomass || {})._power || 0,
+      total: totalKW.toFixed(2)
+    });
+    if (readingsLog.length > 200) readingsLog.shift();
+
+    co2Total += (totalKW * 2 / 3600) * 0.82;
+    kwhGenerated += totalKW * 2 / 3600;
+    batteryStored = Math.min(80, Math.max(20, batteryStored + (totalKW - CONFIG.gridLoadKW) * 0.002));
+  }
+
+  if (offlineMode) {
+    offlineQueue.push({ time: nowStr, totalKW });
+    document.getElementById('offlineQueueCount').textContent = `${offlineQueue.length} readings queued`;
+  }
+
+  evaluateFaults();
+
+  if (currentPage === 'overview')    renderOverview();
+  if (currentPage === 'stations')    renderStations();
+  if (currentPage === 'alerts')      renderAlerts();
+  if (currentPage === 'suitability') renderSuitability();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initCharts();
+  applyTheme(localStorage.getItem('renewgrid_theme') || 'dark');
+  document.getElementById('teamGrid').innerHTML = TEAM.map(m => `
+    <div class="team-card">
+      <div class="team-avatar" style="background:${m.color}22;border-color:${m.color}">${m.emoji}</div>
+      <div class="font-bold text-sm">${m.name}</div>
+      <div class="text-xs text-muted mt-8">${m.role}</div>
+    </div>`).join('');
+
+  window.addEventListener('hashchange', handleRoute);
+  tick();
+  handleRoute();
+  setInterval(tick, CONFIG.pollIntervalMs);
+});
+</script>
+</body>
+</html>

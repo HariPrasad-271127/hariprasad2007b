@@ -1,0 +1,7 @@
+Flask>=3.0.0
+flask-cors>=4.0.0
+requests>=2.31.0
+gunicorn>=21.2.0
+# Optional for PNG QR code endpoint (/api/cells/<id>/qr):
+# qrcode[pil]>=7.4.2
+
